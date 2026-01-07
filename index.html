@@ -1,0 +1,1624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Secure Personal Finance Simulator</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg: #030712;
+      --card: rgba(15, 23, 42, 0.95);
+      --border: rgba(255, 255, 255, 0.08);
+      --accent: #7c3aed;
+      --accent-soft: rgba(124, 58, 237, 0.15);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --danger: #fb7185;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top, rgba(59, 130, 246, 0.25), transparent 40%), #030712;
+      min-height: 100vh;
+      color: var(--text);
+    }
+
+    #root {
+      min-height: 100vh;
+    }
+
+    .lock-shell {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.18), rgba(124, 58, 237, 0.25));
+    }
+
+    .lock-card {
+      width: min(480px, 100%);
+      background: rgba(2, 6, 23, 0.95);
+      border: 1px solid var(--border);
+      border-radius: 1.5rem;
+      padding: 2.5rem;
+      box-shadow: 0 20px 60px rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(16px);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .lock-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top, rgba(255, 255, 255, 0.08), transparent 45%);
+      pointer-events: none;
+    }
+
+    .lock-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.35rem 1rem;
+      border-radius: 999px;
+      background: rgba(99, 102, 241, 0.15);
+      color: #c7d2fe;
+      letter-spacing: 0.06em;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      margin-bottom: 1rem;
+    }
+
+    .lock-card h1 {
+      margin: 0 0 0.35rem;
+      font-size: 2rem;
+      letter-spacing: -0.02em;
+    }
+
+    .lock-card p {
+      margin: 0 0 1.5rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .lock-card form {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .lock-card input {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 0.85rem;
+      padding: 0.85rem 1rem;
+      font-size: 1rem;
+      color: var(--text);
+      outline: none;
+      transition: border 0.15s ease, transform 0.2s ease;
+    }
+
+    .lock-card input:focus {
+      border-color: rgba(99, 102, 241, 0.8);
+      transform: translateY(-1px);
+    }
+
+    .lock-card button {
+      border: none;
+      border-radius: 0.85rem;
+      padding: 0.95rem 1.2rem;
+      background: linear-gradient(120deg, #6366f1, #a855f7);
+      color: white;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .lock-card button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 15px 30px rgba(99, 102, 241, 0.3);
+    }
+
+    .lock-status {
+      margin-top: 0.5rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .lock-error {
+      color: var(--danger);
+      font-size: 0.9rem;
+      margin-top: 0.4rem;
+    }
+
+    .app-shell {
+      min-height: 100vh;
+      padding: 2.5rem clamp(1rem, 4vw, 3rem) 4rem;
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.7), rgba(2, 6, 23, 1));
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .title-block h1 {
+      margin: 0;
+      font-size: clamp(1.8rem, 3vw, 2.3rem);
+      letter-spacing: -0.02em;
+    }
+
+    .title-block p {
+      margin: 0.35rem 0 0;
+      color: var(--muted);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.45rem 0.9rem;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(59, 130, 246, 0.15);
+      font-size: 0.85rem;
+      color: #bfdbfe;
+    }
+
+    .status-banner {
+      margin-top: 0.7rem;
+      padding: 0.85rem 1rem;
+      border-radius: 1rem;
+      background: rgba(249, 115, 22, 0.12);
+      color: #fb923c;
+      border: 1px solid rgba(249, 115, 22, 0.25);
+      font-size: 0.95rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 1.5rem;
+      padding: 1.5rem;
+      border: 1px solid var(--border);
+      box-shadow: 0 25px 45px rgba(2, 6, 23, 0.4);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top right, rgba(124, 58, 237, 0.3), transparent 50%);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .card:hover::after {
+      opacity: 1;
+    }
+
+    .card h3 {
+      margin: 0;
+      font-size: 1rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .card .value {
+      margin-top: 0.5rem;
+      font-size: 1.9rem;
+      font-weight: 600;
+    }
+
+    .card .meta {
+      margin-top: 0.25rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .chart-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2.5rem;
+    }
+
+    .chart-card canvas {
+      width: 100% !important;
+      height: 220px !important;
+    }
+
+    .chart-footer {
+      margin-top: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2.5rem;
+    }
+
+    .form-card {
+      background: var(--card);
+      padding: 1.5rem;
+      border-radius: 1.25rem;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+    }
+
+    .form-card h3 {
+      margin: 0;
+      font-size: 1.1rem;
+    }
+
+    .form-card form {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .form-card input,
+    .form-card select {
+      appearance: none;
+      border-radius: 0.9rem;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(15, 23, 42, 0.85);
+      padding: 0.75rem 1rem;
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+      transition: border 0.2s ease;
+    }
+
+    .form-card input:focus,
+    .form-card select:focus {
+      border-color: rgba(99, 102, 241, 0.9);
+    }
+
+    .form-card button {
+      border: none;
+      border-radius: 0.85rem;
+      padding: 0.85rem 1rem;
+      background: linear-gradient(120deg, #0ea5e9, #7c3aed);
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s ease;
+    }
+
+    .form-card button:hover {
+      transform: translateY(-2px);
+    }
+
+    .form-note {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 0.25rem;
+    }
+
+    .list-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1rem;
+    }
+
+    .list-card {
+      background: var(--card);
+      border-radius: 1.25rem;
+      border: 1px solid var(--border);
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .list-card h3 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+
+    .list-card ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+    }
+
+    .list-card li {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0.75rem;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      padding-bottom: 0.65rem;
+    }
+
+    .list-card li:last-child {
+      border: none;
+      padding-bottom: 0;
+    }
+
+    .list-item-title {
+      font-weight: 600;
+      color: #f8fafc;
+    }
+
+    .list-item-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .list-item-value {
+      font-weight: 600;
+      text-align: right;
+    }
+
+    .list-card button {
+      border: none;
+      background: rgba(248, 113, 113, 0.15);
+      color: #fecaca;
+      border-radius: 0.8rem;
+      padding: 0.35rem 0.7rem;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+
+    .list-small {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      font-size: 0.9rem;
+    }
+
+    .timeline-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-radius: 1rem;
+      padding: 0.65rem 0.9rem;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .timeline-item strong {
+      color: #a5b4fc;
+    }
+
+    .lock-action {
+      background: rgba(244, 63, 94, 0.1);
+      color: #f43f5e;
+      border: 1px solid rgba(244, 63, 94, 0.2);
+      border-radius: 0.9rem;
+      padding: 0.65rem 1rem;
+      cursor: pointer;
+      transition: transform 0.2s ease;
+    }
+
+    .lock-action:hover {
+      transform: translateY(-2px);
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-top: 0.5rem;
+    }
+
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: #7c3aed;
+    }
+
+    @media (max-width: 768px) {
+      .app-shell {
+        padding: 1.5rem 1rem 3rem;
+      }
+
+      header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .list-card li {
+        grid-template-columns: 1fr;
+      }
+
+      .list-card button {
+        align-self: flex-start;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script type="text/babel">
+    const {
+      useState,
+      useEffect,
+      useRef,
+      useCallback,
+      useMemo,
+    } = React;
+
+    const SECURITY_KEY = 'finance_security';
+    const DATA_KEY = 'finance_data';
+    const INACTIVITY_TIMEOUT = 120000;
+    const MAX_PROJECTION = 24;
+    const textEncoder = new TextEncoder();
+    const textDecoder = new TextDecoder();
+
+    function base64Encode(buffer) {
+      const bytes = new Uint8Array(buffer);
+      const chunkSize = 0x8000;
+      let binary = '';
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        const chunk = bytes.subarray(i, i + chunkSize);
+        binary += String.fromCharCode(...chunk);
+      }
+      return window.btoa(binary);
+    }
+
+    function base64Decode(base64) {
+      const binary = window.atob(base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i += 1) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return bytes;
+    }
+
+    async function hashPin(pin) {
+      const hashed = await crypto.subtle.digest('SHA-256', textEncoder.encode(pin));
+      return base64Encode(hashed);
+    }
+
+    async function deriveKey(pin, saltBytes) {
+      const baseKey = await crypto.subtle.importKey(
+        'raw',
+        textEncoder.encode(pin),
+        'PBKDF2',
+        false,
+        ['deriveKey']
+      );
+      return crypto.subtle.deriveKey(
+        {
+          name: 'PBKDF2',
+          salt: saltBytes,
+          iterations: 200000,
+          hash: 'SHA-256',
+        },
+        baseKey,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['encrypt', 'decrypt']
+      );
+    }
+
+    async function encryptData(key, payload) {
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const encoded = textEncoder.encode(JSON.stringify(payload));
+      const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, encoded);
+      return {
+        ciphertext: base64Encode(cipher),
+        iv: base64Encode(iv),
+      };
+    }
+
+    async function decryptData(key, encrypted) {
+      const iv = base64Decode(encrypted.iv);
+      const ciphertext = base64Decode(encrypted.ciphertext);
+      const decrypted = await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv },
+        key,
+        ciphertext
+      );
+      return JSON.parse(textDecoder.decode(decrypted));
+    }
+
+    function getSecurityInfo() {
+      const raw = localStorage.getItem(SECURITY_KEY);
+      if (!raw) return null;
+      try {
+        return JSON.parse(raw);
+      } catch (error) {
+        console.error('Unable to parse security info', error);
+        return null;
+      }
+    }
+
+    const defaultData = {
+      incomeSources: [],
+      debitOrders: [],
+      loans: [],
+      plannedExpenses: [],
+    };
+
+    function createId() {
+      if (crypto.randomUUID) return crypto.randomUUID();
+      return 'id-' + Math.random().toString(36).slice(2);
+    }
+
+    function formatCurrency(value) {
+      const amount = Number(value || 0);
+      if (Number.isNaN(amount)) return '$0.00';
+      return new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: 'USD',
+        maximumFractionDigits: 2,
+      }).format(amount);
+    }
+
+    function simulateFinancials(data, months) {
+      const timeline = [];
+      let cumulative = 0;
+      const loans = (data.loans || []).map((loan) => ({
+        ...loan,
+        remainingBalance: Number(loan.remainingBalance || 0),
+        monthlyPayment: Number(loan.monthlyPayment || 0),
+        monthsLeft: Number(loan.monthsLeft || 0),
+      }));
+      for (let month = 1; month <= months; month += 1) {
+        const income = (data.incomeSources || []).reduce(
+          (sum, source) => sum + Number(source.amount || 0),
+          0
+        );
+        const debitOrders = (data.debitOrders || []).reduce(
+          (sum, order) => sum + Number(order.amount || 0),
+          0
+        );
+        let loanPayment = 0;
+        loans.forEach((loan) => {
+          if (loan.remainingBalance <= 0 || loan.monthlyPayment <= 0) {
+            loan.monthsLeft = Math.max(loan.monthsLeft - 1, 0);
+            return;
+          }
+          const payment = Math.min(loan.monthlyPayment, loan.remainingBalance);
+          loan.remainingBalance -= payment;
+          loan.monthsLeft = Math.max(loan.monthsLeft - 1, 0);
+          loanPayment += payment;
+        });
+        const plannedMonth = (data.plannedExpenses || []).reduce((sum, expense) => {
+          if (Number(expense.targetMonth) === month) {
+            return sum + Number(expense.amount || 0);
+          }
+          return sum;
+        }, 0);
+        const expenses = debitOrders + loanPayment + plannedMonth;
+        const monthlySavings = income - expenses;
+        cumulative += monthlySavings;
+        timeline.push({
+          month,
+          income,
+          expenses,
+          monthlySavings,
+          cumulative,
+          loanPayment,
+          planned: plannedMonth,
+        });
+      }
+      return timeline;
+    }
+
+    function LockScreen({ securityInfo, onVerifyPin, onCreatePin, statusMessage }) {
+      const [pin, setPin] = useState('');
+      const [confirmPin, setConfirmPin] = useState('');
+      const [error, setError] = useState('');
+      const isNew = !securityInfo;
+
+      const handleSubmit = async (event) => {
+        event.preventDefault();
+        setError('');
+        if (isNew) {
+          if (!pin || !confirmPin) {
+            setError('Set and confirm your new PIN.');
+            return;
+          }
+          if (pin !== confirmPin) {
+            setError('PIN entries must match.');
+            return;
+          }
+          if (pin.length < 4) {
+            setError('PIN should be at least 4 characters.');
+            return;
+          }
+          const result = await onCreatePin(pin);
+          if (!result.success) {
+            setError(result.message);
+            return;
+          }
+          setPin('');
+          setConfirmPin('');
+        } else {
+          if (!pin) {
+            setError('Enter your PIN to unlock.');
+            return;
+          }
+          const result = await onVerifyPin(pin);
+          if (!result.success) {
+            setError(result.message);
+            return;
+          }
+          setPin('');
+        }
+      };
+
+      return (
+        <div className="lock-shell">
+          <div className="lock-card">
+            <div className="lock-badge">{isNew ? 'Secure Setup' : 'Protected Session'}</div>
+            <h1>{isNew ? 'Create Your PIN' : 'Enter PIN to Unlock'}</h1>
+            <p>
+              All financial data is encrypted locally before storage and unlocked only when you validate your PIN.
+            </p>
+            <form onSubmit={handleSubmit}>
+              <input
+                type="password"
+                inputMode="numeric"
+                pattern="\d*"
+                placeholder="4+ digit PIN"
+                value={pin}
+                onChange={(e) => setPin(e.target.value)}
+                aria-label="PIN"
+                required
+              />
+              {isNew && (
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  pattern="\d*"
+                  placeholder="Confirm PIN"
+                  value={confirmPin}
+                  onChange={(e) => setConfirmPin(e.target.value)}
+                  aria-label="Confirm PIN"
+                  required
+                />
+              )}
+              <button type="submit">{isNew ? 'Secure & Begin' : 'Unlock'}</button>
+            </form>
+            {error && <div className="lock-error">{error}</div>}
+            {statusMessage && <div className="lock-status">{statusMessage}</div>}
+          </div>
+        </div>
+      );
+    }
+
+    function App() {
+      const [securityInfo, setSecurityInfo] = useState(null);
+      const [isUnlocked, setIsUnlocked] = useState(false);
+      const [financeData, setFinanceData] = useState(defaultData);
+      const [encryptionKey, setEncryptionKey] = useState(null);
+      const [projectionMonths, setProjectionMonths] = useState(12);
+      const [statusMessage, setStatusMessage] = useState('Enter PIN to unlock this workspace.');
+      const inactivityTimerRef = useRef(null);
+      const expensesPieRef = useRef(null);
+      const incomeExpensesRef = useRef(null);
+      const savingsRef = useRef(null);
+      const chartsRef = useRef({ pie: null, bar: null, line: null });
+
+      useEffect(() => {
+        const info = getSecurityInfo();
+        setSecurityInfo(info);
+      }, []);
+
+      const handleLock = useCallback((message = 'Session secured.') => {
+        setIsUnlocked(false);
+        setEncryptionKey(null);
+        setFinanceData(defaultData);
+        if (message) {
+          setStatusMessage(message);
+        }
+        if (inactivityTimerRef.current) {
+          clearTimeout(inactivityTimerRef.current);
+          inactivityTimerRef.current = null;
+        }
+      }, []);
+
+      const resetInactivityTimer = useCallback(() => {
+        if (!isUnlocked) return;
+        if (inactivityTimerRef.current) {
+          clearTimeout(inactivityTimerRef.current);
+        }
+        inactivityTimerRef.current = setTimeout(() => {
+          handleLock('Locked due to inactivity.');
+        }, INACTIVITY_TIMEOUT);
+      }, [handleLock, isUnlocked]);
+
+      useEffect(() => {
+        if (!isUnlocked) return;
+        const events = ['mousemove', 'mousedown', 'keydown', 'touchstart'];
+        const activity = () => resetInactivityTimer();
+        events.forEach((event) => window.addEventListener(event, activity));
+        window.addEventListener('beforeunload', handleLock);
+        resetInactivityTimer();
+        return () => {
+          events.forEach((event) => window.removeEventListener(event, activity));
+          window.removeEventListener('beforeunload', handleLock);
+          if (inactivityTimerRef.current) {
+            clearTimeout(inactivityTimerRef.current);
+            inactivityTimerRef.current = null;
+          }
+        };
+      }, [handleLock, isUnlocked, resetInactivityTimer]);
+
+      const persistData = useCallback(
+        async (nextData, keyOverride) => {
+          const keyToUse = keyOverride || encryptionKey;
+          if (!keyToUse) return;
+          const cleaned = {
+            ...nextData,
+            loans: (nextData.loans || []).filter(
+              (loan) => Number(loan.remainingBalance || 0) > 0
+            ),
+          };
+          const encrypted = await encryptData(keyToUse, cleaned);
+          localStorage.setItem(DATA_KEY, JSON.stringify(encrypted));
+          setFinanceData(cleaned);
+          return cleaned;
+        },
+        [encryptionKey]
+      );
+
+      const unlockSession = useCallback(
+        async (pin) => {
+          const info = getSecurityInfo();
+          if (!info) {
+            return { success: false, message: 'No PIN configured. Please set it up first.' };
+          }
+          const hashedInput = await hashPin(pin);
+          if (hashedInput !== info.pinHash) {
+            return { success: false, message: 'Incorrect PIN. Try again.' };
+          }
+          const saltBytes = base64Decode(info.encryptionSalt);
+          const key = await deriveKey(pin, saltBytes);
+          const stored = localStorage.getItem(DATA_KEY);
+          let payload = defaultData;
+          if (stored) {
+            try {
+              payload = await decryptData(key, JSON.parse(stored));
+            } catch (error) {
+              console.error(error);
+              payload = defaultData;
+            }
+          }
+          setEncryptionKey(key);
+          setFinanceData(payload);
+          setIsUnlocked(true);
+          resetInactivityTimer();
+          setStatusMessage('');
+          return { success: true };
+        },
+        [resetInactivityTimer]
+      );
+
+      const initializeSecurity = useCallback(
+        async (pin) => {
+          const hashed = await hashPin(pin);
+          const saltBytes = crypto.getRandomValues(new Uint8Array(16));
+          const saltBase64 = base64Encode(saltBytes);
+          const info = {
+            pinHash: hashed,
+            encryptionSalt: saltBase64,
+          };
+          localStorage.setItem(SECURITY_KEY, JSON.stringify(info));
+          setSecurityInfo(info);
+          const key = await deriveKey(pin, saltBytes);
+          await persistData(defaultData, key);
+          setEncryptionKey(key);
+          setIsUnlocked(true);
+          resetInactivityTimer();
+          setStatusMessage('');
+          return { success: true };
+        },
+        [persistData, resetInactivityTimer]
+      );
+
+      const handleAddIncome = async (event) => {
+        event.preventDefault();
+      };
+
+      const [incomeForm, setIncomeForm] = useState({ name: '', amount: '', category: '' });
+      const [debitForm, setDebitForm] = useState({ name: '', amount: '', category: '' });
+      const [loanForm, setLoanForm] = useState({
+        name: '',
+        totalAmount: '',
+        remainingBalance: '',
+        termMonths: '',
+        monthsLeft: '',
+        monthlyPayment: '',
+      });
+      const [plannedForm, setPlannedForm] = useState({
+        name: '',
+        amount: '',
+        category: '',
+        targetMonth: '1',
+      });
+
+      const updateStatus = (message) => {
+        setStatusMessage(message);
+        setTimeout(() => {
+          setStatusMessage('');
+        }, 4000);
+      };
+
+      const handleAddIncomeSubmit = async (event) => {
+        event.preventDefault();
+        const amount = parseFloat(incomeForm.amount);
+        if (!incomeForm.name.trim() || Number.isNaN(amount) || amount <= 0) {
+          updateStatus('Provide a valid income title and amount.');
+          return;
+        }
+        const nextEntry = {
+          id: createId(),
+          name: incomeForm.name.trim(),
+          amount,
+          category: incomeForm.category.trim() || 'General',
+        };
+        await persistData({
+          ...financeData,
+          incomeSources: [...financeData.incomeSources, nextEntry],
+        });
+        setIncomeForm({ name: '', amount: '', category: '' });
+        updateStatus('Income added securely.');
+      };
+
+      const handleAddDebitSubmit = async (event) => {
+        event.preventDefault();
+        const amount = parseFloat(debitForm.amount);
+        if (!debitForm.name.trim() || Number.isNaN(amount) || amount <= 0) {
+          updateStatus('Provide a valid debit order name and amount.');
+          return;
+        }
+        const nextEntry = {
+          id: createId(),
+          name: debitForm.name.trim(),
+          amount,
+          category: debitForm.category.trim() || 'Fixed',
+        };
+        await persistData({
+          ...financeData,
+          debitOrders: [...financeData.debitOrders, nextEntry],
+        });
+        setDebitForm({ name: '', amount: '', category: '' });
+        updateStatus('Debit order stored.');
+      };
+
+      const handleAddLoanSubmit = async (event) => {
+        event.preventDefault();
+        const totalAmount = parseFloat(loanForm.totalAmount);
+        if (!loanForm.name.trim() || Number.isNaN(totalAmount) || totalAmount <= 0) {
+          updateStatus('Provide loan name and total amount.');
+          return;
+        }
+        const remainingBalance = parseFloat(loanForm.remainingBalance) || totalAmount;
+        const termMonths = Math.max(parseInt(loanForm.termMonths, 10) || 0, 1);
+        const monthsLeft = Math.max(parseInt(loanForm.monthsLeft, 10) || termMonths, 1);
+        const monthlyPayment =
+          parseFloat(loanForm.monthlyPayment) ||
+          Number((remainingBalance / monthsLeft).toFixed(2));
+        const nextEntry = {
+          id: createId(),
+          name: loanForm.name.trim(),
+          totalAmount,
+          remainingBalance,
+          termMonths,
+          monthsLeft,
+          monthlyPayment,
+        };
+        await persistData({
+          ...financeData,
+          loans: [...financeData.loans, nextEntry],
+        });
+        setLoanForm({
+          name: '',
+          totalAmount: '',
+          remainingBalance: '',
+          termMonths: '',
+          monthsLeft: '',
+          monthlyPayment: '',
+        });
+        updateStatus('Loan tracked securely.');
+      };
+
+      const handleAddPlannedSubmit = async (event) => {
+        event.preventDefault();
+        const amount = parseFloat(plannedForm.amount);
+        const targetMonth = Math.min(
+          Math.max(parseInt(plannedForm.targetMonth, 10) || 1, 1),
+          MAX_PROJECTION
+        );
+        if (!plannedForm.name.trim() || Number.isNaN(amount) || amount <= 0) {
+          updateStatus('Provide a valid planned expense title and amount.');
+          return;
+        }
+        const nextEntry = {
+          id: createId(),
+          name: plannedForm.name.trim(),
+          amount,
+          category: plannedForm.category.trim() || 'Planned',
+          targetMonth,
+        };
+        await persistData({
+          ...financeData,
+          plannedExpenses: [...financeData.plannedExpenses, nextEntry],
+        });
+        setPlannedForm({ name: '', amount: '', category: '', targetMonth: '1' });
+        updateStatus('Planned expense recorded.');
+      };
+
+      const handleRemoveItem = async (type, id) => {
+        const updated = {
+          ...financeData,
+          [type]: financeData[type].filter((item) => item.id !== id),
+        };
+        await persistData(updated);
+        updateStatus('Entry removed.');
+      };
+
+      const simulation = useMemo(
+        () => simulateFinancials(financeData, projectionMonths),
+        [financeData, projectionMonths]
+      );
+
+      const monthlyIncome = useMemo(
+        () =>
+          (financeData.incomeSources || []).reduce(
+            (sum, inc) => sum + Number(inc.amount || 0),
+            0
+          ),
+        [financeData.incomeSources]
+      );
+
+      const monthlyDebit = useMemo(
+        () =>
+          (financeData.debitOrders || []).reduce(
+            (sum, debit) => sum + Number(debit.amount || 0),
+            0
+          ),
+        [financeData.debitOrders]
+      );
+
+      const currentLoanPayments = useMemo(
+        () =>
+          (financeData.loans || []).reduce((sum, loan) => {
+            if (Number(loan.remainingBalance || 0) <= 0) return sum;
+            const payment = Math.min(Number(loan.monthlyPayment || 0), Number(loan.remainingBalance || 0));
+            return sum + payment;
+          }, 0),
+        [financeData.loans]
+      );
+
+      const plannedThisMonth = useMemo(
+        () =>
+          (financeData.plannedExpenses || []).reduce((sum, expense) => {
+            if (Number(expense.targetMonth) === 1) {
+              return sum + Number(expense.amount || 0);
+            }
+            return sum;
+          }, 0),
+        [financeData.plannedExpenses]
+      );
+
+      const monthlyExpensesTotal = monthlyDebit + currentLoanPayments + plannedThisMonth;
+      const monthlySavingsTotal = monthlyIncome - monthlyExpensesTotal;
+      const projectedSavingsTotal =
+        simulation.length > 0 ? simulation[simulation.length - 1].cumulative : 0;
+      const totalLoanBalance = (financeData.loans || []).reduce(
+        (sum, loan) => sum + Number(loan.remainingBalance || 0),
+        0
+      );
+
+      useEffect(() => {
+        if (!isUnlocked) return;
+        const categoryMap = {};
+        (financeData.debitOrders || []).forEach((entry) => {
+          const category = entry.category || 'Fixed';
+          categoryMap[category] = (categoryMap[category] || 0) + Number(entry.amount || 0);
+        });
+        (financeData.plannedExpenses || []).forEach((entry) => {
+          const category = entry.category || 'Planned';
+          categoryMap[category] = (categoryMap[category] || 0) + Number(entry.amount || 0);
+        });
+        if (Object.keys(categoryMap).length === 0) {
+          categoryMap['No Data'] = 1;
+        }
+        const pieLabels = Object.keys(categoryMap);
+        const pieValues = Object.values(categoryMap);
+        const pieColors = pieLabels.map(
+          (_, index) => `hsl(${(index * 65) % 360}, 75%, 65%)`
+        );
+
+        if (chartsRef.current.pie) {
+          chartsRef.current.pie.destroy();
+        }
+
+        chartsRef.current.pie = new Chart(expensesPieRef.current, {
+          type: 'pie',
+          data: {
+            labels: pieLabels,
+            datasets: [
+              {
+                data: pieValues,
+                backgroundColor: pieColors,
+                borderColor: '#0f172a',
+                borderWidth: 1,
+              },
+            ],
+          },
+          options: {
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: {
+                  color: '#cbd5f5',
+                },
+              },
+              tooltip: {
+                callbacks: {
+                  label: (context) => {
+                    const label = context.label || 'Category';
+                    const value = context.raw || 0;
+                    return `${label}: ${formatCurrency(value)}`;
+                  },
+                },
+              },
+            },
+          },
+        });
+
+        const income = monthlyIncome;
+        const expenses = monthlyExpensesTotal;
+        if (chartsRef.current.bar) {
+          chartsRef.current.bar.destroy();
+        }
+        chartsRef.current.bar = new Chart(incomeExpensesRef.current, {
+          type: 'bar',
+          data: {
+            labels: ['Income', 'Expenses'],
+            datasets: [
+              {
+                label: 'Monthly Flow',
+                data: [income, expenses],
+                backgroundColor: ['#22d3ee', '#fb7185'],
+                borderRadius: 12,
+                barThickness: 26,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: (context) => formatCurrency(context.raw),
+                },
+              },
+            },
+            scales: {
+              y: {
+                beginAtZero: true,
+                ticks: {
+                  color: '#cbd5f5',
+                  callback: (value) => (value % 1 === 0 ? formatCurrency(value) : ''),
+                },
+                grid: {
+                  color: 'rgba(255,255,255,0.05)',
+                },
+              },
+              x: {
+                ticks: {
+                  color: '#cbd5f5',
+                },
+                grid: {
+                  display: false,
+                },
+              },
+            },
+          },
+        });
+
+        if (chartsRef.current.line) {
+          chartsRef.current.line.destroy();
+        }
+        chartsRef.current.line = new Chart(savingsRef.current, {
+          type: 'line',
+          data: {
+            labels: simulation.map((point) => `Month ${point.month}`),
+            datasets: [
+              {
+                label: 'Savings Balance',
+                data: simulation.map((point) => point.cumulative),
+                borderColor: '#34d399',
+                backgroundColor: 'rgba(52, 211, 153, 0.4)',
+                pointRadius: 3,
+                fill: true,
+                tension: 0.35,
+              },
+            ],
+          },
+          options: {
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: (context) => formatCurrency(context.parsed.y),
+                },
+              },
+            },
+            scales: {
+              y: {
+                ticks: {
+                  color: '#cbd5f5',
+                  callback: (value) => (value % 1 === 0 ? formatCurrency(value) : ''),
+                },
+                grid: {
+                  color: 'rgba(255,255,255,0.06)',
+                },
+              },
+              x: {
+                ticks: {
+                  color: '#cbd5f5',
+                },
+                grid: {
+                  display: false,
+                },
+              },
+            },
+          },
+        });
+      }, [
+        financeData,
+        isUnlocked,
+        monthlyIncome,
+        monthlyExpensesTotal,
+        simulation,
+      ]);
+
+      if (!isUnlocked) {
+        return (
+          <LockScreen
+            securityInfo={securityInfo}
+            onVerifyPin={unlockSession}
+            onCreatePin={initializeSecurity}
+            statusMessage={statusMessage}
+          />
+        );
+      }
+
+      return (
+        <div className="app-shell">
+          <header>
+            <div className="title-block">
+              <h1>Personal Finance Vault</h1>
+              <p>Track income, debit orders, loans, and savings projections — all encrypted locally.</p>
+              {statusMessage && (
+                <div className="status-banner">
+                  <span>🔐</span>
+                  {statusMessage}
+                </div>
+              )}
+            </div>
+            <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+              <div className="pill">Device Protected</div>
+              <button className="lock-action" onClick={() => handleLock('Locked manually.')}>
+                Lock Now
+              </button>
+            </div>
+          </header>
+
+          <section className="summary-grid">
+            <article className="card">
+              <h3>Monthly Income</h3>
+              <div className="value">{formatCurrency(monthlyIncome)}</div>
+              <div className="meta">{financeData.incomeSources.length} source(s)</div>
+            </article>
+            <article className="card">
+              <h3>Monthly Expenses</h3>
+              <div className="value">{formatCurrency(monthlyExpensesTotal)}</div>
+              <div className="meta">Debit + loans + planned this month</div>
+            </article>
+            <article className="card">
+              <h3>Available Savings</h3>
+              <div className="value">{formatCurrency(monthlySavingsTotal)}</div>
+              <div className="meta">Projected delta for next month</div>
+            </article>
+            <article className="card">
+              <h3>Total Loan Balance</h3>
+              <div className="value">{formatCurrency(totalLoanBalance)}</div>
+              <div className="meta">Repayments scheduled</div>
+            </article>
+          </section>
+
+          <section className="chart-grid">
+            <article className="card chart-card">
+              <h3>Expenses by Category</h3>
+              <canvas ref={expensesPieRef}></canvas>
+            </article>
+            <article className="card chart-card">
+              <h3>Income vs Expenses</h3>
+              <canvas ref={incomeExpensesRef}></canvas>
+              <div className="chart-footer">
+                <span>Income: {formatCurrency(monthlyIncome)}</span>
+                <span>Expenses: {formatCurrency(monthlyExpensesTotal)}</span>
+              </div>
+            </article>
+            <article className="card chart-card">
+              <h3>Savings Growth</h3>
+              <canvas ref={savingsRef}></canvas>
+              <div className="chart-footer">
+                <span>Total projection: {formatCurrency(projectedSavingsTotal)}</span>
+              </div>
+              <div className="slider-row">
+                <label htmlFor="projectionRange">Projection: {projectionMonths} months</label>
+                <input
+                  type="range"
+                  id="projectionRange"
+                  min="1"
+                  max={MAX_PROJECTION}
+                  value={projectionMonths}
+                  onChange={(event) => setProjectionMonths(Number(event.target.value))}
+                />
+              </div>
+              <div className="timeline">
+                {simulation.slice(0, 3).map((point) => (
+                  <div key={point.month} className="timeline-item">
+                    <span>Month {point.month}</span>
+                    <span>{formatCurrency(point.cumulative)}</span>
+                  </div>
+                ))}
+                {projectionMonths > 3 && (
+                  <div className="timeline-item">
+                    <strong>Month {projectionMonths}</strong>
+                    <strong>{formatCurrency(projectedSavingsTotal)}</strong>
+                  </div>
+                )}
+              </div>
+            </article>
+          </section>
+
+          <section className="form-grid">
+            <article className="form-card">
+              <h3>Income Sources</h3>
+              <form onSubmit={handleAddIncomeSubmit}>
+                <input
+                  type="text"
+                  placeholder="Title"
+                  value={incomeForm.name}
+                  onChange={(event) =>
+                    setIncomeForm((prev) => ({ ...prev, name: event.target.value }))
+                  }
+                  required
+                />
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="Monthly amount"
+                  value={incomeForm.amount}
+                  onChange={(event) =>
+                    setIncomeForm((prev) => ({ ...prev, amount: event.target.value }))
+                  }
+                  required
+                />
+                <input
+                  type="text"
+                  placeholder="Category (e.g., Freelance)"
+                  value={incomeForm.category}
+                  onChange={(event) =>
+                    setIncomeForm((prev) => ({ ...prev, category: event.target.value }))
+                  }
+                />
+                <button type="submit">Add income</button>
+              </form>
+              <div className="form-note">Automatically applied each month.</div>
+            </article>
+
+            <article className="form-card">
+              <h3>Debit Orders</h3>
+              <form onSubmit={handleAddDebitSubmit}>
+                <input
+                  type="text"
+                  placeholder="Description"
+                  value={debitForm.name}
+                  onChange={(event) =>
+                    setDebitForm((prev) => ({ ...prev, name: event.target.value }))
+                  }
+                  required
+                />
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="Amount"
+                  value={debitForm.amount}
+                  onChange={(event) =>
+                    setDebitForm((prev) => ({ ...prev, amount: event.target.value }))
+                  }
+                  required
+                />
+                <input
+                  type="text"
+                  placeholder="Category (e.g., Utilities)"
+                  value={debitForm.category}
+                  onChange={(event) =>
+                    setDebitForm((prev) => ({ ...prev, category: event.target.value }))
+                  }
+                />
+                <button type="submit">Save debit</button>
+              </form>
+              <div className="form-note">Recurring expenses for every calendar month.</div>
+            </article>
+
+            <article className="form-card">
+              <h3>Loans</h3>
+              <form onSubmit={handleAddLoanSubmit}>
+                <input
+                  type="text"
+                  placeholder="Loan name"
+                  value={loanForm.name}
+                  onChange={(event) =>
+                    setLoanForm((prev) => ({ ...prev, name: event.target.value }))
+                  }
+                  required
+                />
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="Total amount"
+                  value={loanForm.totalAmount}
+                  onChange={(event) =>
+                    setLoanForm((prev) => ({ ...prev, totalAmount: event.target.value }))
+                  }
+                  required
+                />
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="Remaining balance (defaults to total)"
+                  value={loanForm.remainingBalance}
+                  onChange={(event) =>
+                    setLoanForm((prev) => ({ ...prev, remainingBalance: event.target.value }))
+                  }
+                />
+                <input
+                  type="number"
+                  min="1"
+                  placeholder="Term (months)"
+                  value={loanForm.termMonths}
+                  onChange={(event) =>
+                    setLoanForm((prev) => ({ ...prev, termMonths: event.target.value }))
+                  }
+                />
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  placeholder="Monthly payment (auto-calculated)"
+                  value={loanForm.monthlyPayment}
+                  onChange={(event) =>
+                    setLoanForm((prev) => ({ ...prev, monthlyPayment: event.target.value }))
+                  }
+                />
+                <button type="submit">Track loan</button>
+              </form>
+              <div className="form-note">Loan removed automatically when balance hits zero.</div>
+            </article>
+
+            <article className="form-card">
+              <h3>Planned Expenses</h3>
+              <form onSubmit={handleAddPlannedSubmit}>
+                <input
+                  type="text"
+                  placeholder="Expense name"
+                  value={plannedForm.name}
+                  onChange={(event) =>
+                    setPlannedForm((prev) => ({ ...prev, name: event.target.value }))
+                  }
+                  required
+                />
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="Amount"
+                  value={plannedForm.amount}
+                  onChange={(event) =>
+                    setPlannedForm((prev) => ({ ...prev, amount: event.target.value }))
+                  }
+                  required
+                />
+                <input
+                  type="text"
+                  placeholder="Category / Project"
+                  value={plannedForm.category}
+                  onChange={(event) =>
+                    setPlannedForm((prev) => ({ ...prev, category: event.target.value }))
+                  }
+                />
+                <label htmlFor="targetMonth">Calendar month (1–24)</label>
+                <input
+                  id="targetMonth"
+                  type="number"
+                  min="1"
+                  max={MAX_PROJECTION}
+                  placeholder="Month index"
+                  value={plannedForm.targetMonth}
+                  onChange={(event) =>
+                    setPlannedForm((prev) => ({ ...prev, targetMonth: event.target.value }))
+                  }
+                  required
+                />
+                <button type="submit">Plan expense</button>
+              </form>
+              <div className="form-note">Captured once, applied only in the chosen month.</div>
+            </article>
+          </section>
+
+          <section className="list-grid">
+            <article className="list-card">
+              <h3>Income registry</h3>
+              <ul>
+                {financeData.incomeSources.length === 0 && (
+                  <li>
+                    <div className="list-item-title">No income yet</div>
+                    <div className="list-item-sub">Add your first source above</div>
+                  </li>
+                )}
+                {financeData.incomeSources.map((entry) => (
+                  <li key={entry.id}>
+                    <div>
+                      <div className="list-item-title">{entry.name}</div>
+                      <div className="list-item-sub">{entry.category}</div>
+                    </div>
+                    <div className="list-item-value">
+                      {formatCurrency(entry.amount)}
+                      <button onClick={() => handleRemoveItem('incomeSources', entry.id)}>
+                        Remove
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </article>
+
+            <article className="list-card">
+              <h3>Debit orders</h3>
+              <ul>
+                {financeData.debitOrders.length === 0 && (
+                  <li>
+                    <div className="list-item-title">No debit orders</div>
+                    <div className="list-item-sub">Add essential recurring commitments.</div>
+                  </li>
+                )}
+                {financeData.debitOrders.map((entry) => (
+                  <li key={entry.id}>
+                    <div>
+                      <div className="list-item-title">{entry.name}</div>
+                      <div className="list-item-sub">{entry.category}</div>
+                    </div>
+                    <div className="list-item-value">
+                      {formatCurrency(entry.amount)}
+                      <button onClick={() => handleRemoveItem('debitOrders', entry.id)}>
+                        Remove
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </article>
+
+            <article className="list-card">
+              <h3>Loans</h3>
+              <ul>
+                {financeData.loans.length === 0 && (
+                  <li>
+                    <div className="list-item-title">No loans tracked</div>
+                    <div className="list-item-sub">Add payments to see impact.</div>
+                  </li>
+                )}
+                {financeData.loans.map((loan) => (
+                  <li key={loan.id}>
+                    <div>
+                      <div className="list-item-title">{loan.name}</div>
+                      <div className="list-item-sub">
+                        {loan.monthsLeft} month(s) left • {formatCurrency(loan.monthlyPayment)} p/m
+                      </div>
+                    </div>
+                    <div className="list-item-value">
+                      {formatCurrency(loan.remainingBalance)}
+                      <button onClick={() => handleRemoveItem('loans', loan.id)}>Remove</button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </article>
+
+            <article className="list-card">
+              <h3>Planned/variable</h3>
+              <ul>
+                {financeData.plannedExpenses.length === 0 && (
+                  <li>
+                    <div className="list-item-title">No future expenses</div>
+                    <div className="list-item-sub">Schedule upcoming events or projects.</div>
+                  </li>
+                )}
+                {financeData.plannedExpenses.map((item) => (
+                  <li key={item.id}>
+                    <div>
+                      <div className="list-item-title">{item.name}</div>
+                      <div className="list-item-sub">
+                        Month {item.targetMonth} • {item.category}
+                      </div>
+                    </div>
+                    <div className="list-item-value">
+                      {formatCurrency(item.amount)}
+                      <button onClick={() => handleRemoveItem('plannedExpenses', item.id)}>
+                        Remove
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </article>
+          </section>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
